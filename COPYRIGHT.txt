@@ -1,0 +1,3 @@
+MindWeave — Memory Studio
+Copyright © 2026 Dr. Soumya Sankar Ghosh.
+Developer attribution for the MindWeave project. Third-party components remain subject to their respective license terms.

@@ -1,5 +1,11 @@
-# MindWeave v4.1 — Number and Word Memory
+# MindWeave v4.2 — Memory Studio
 Bengali, English and Hindi interactive number and word memory rounds with three selectable difficulty levels and a research dashboard. For adults 18+. Not a clinical assessment or treatment.
+
+## Visual refresh (v4.2)
+
+Developer attribution and copyright notice: © 2026 Dr. Soumya Sankar Ghosh. The credit appears on the opening screen and in the persistent footer of both portals. Third-party components remain subject to their respective terms.
+
+New responsive language-selection screen, vector brand mark, game cards, difficulty indicators, spacious high-contrast game controls and feedback, and restyled research sign-in/dashboard. Styling uses local CSS and inline SVG; no new network dependencies. Game inventory, scoring, research consent, storage keys and Supabase policies are unchanged. New events carry version 4.2.0; compare versions separately where appearance could influence response latency or engagement.
 
 ## 1. Deploy/update GitHub Pages
 
@@ -35,7 +41,7 @@ Only avatar selection and confirmation of adult age are required. Actual age is 
 
 Anonymous access is browser-specific. Clearing browser storage, changing device, or using private browsing can create a new participant ID; there is no account recovery or cross-device player login for anonymous users. Keep the same browser/device for longitudinal tracking. Existing v2.1 player accounts can continue if their existing browser session is still available. Old unsynced v2.1 events are retained separately under the previous user's `events:legacy-v2.1` local-storage key; they are not uploaded under new consent. Existing local-only v2.1 data is not migrated or exposed through the new admin page. Export it from a controlled prior installation if authorised before upgrading.
 
-## 4. Memory tasks (v4.1)
+## 4. Memory tasks (v4.2)
 
 There are 1,080 fixed, reproducible task configurations: 360 per difficulty level, 60 of each task type per level. Each has Bengali, English and Hindi presentation (3,240 localized configurations, not independent task designs). This version removes the narrative games from the player interface.
 
@@ -54,7 +60,7 @@ Each level has 18 stages of 20 rounds; each stage contains all six game types (3
 
 ## 5. Research data and interpretation
 
-Events have `version=4.1.0`, `feedback_policy=post_response_correct_answer` on memory-task events, `task_protocol=memory_round_v1`, `round_id`, `memory_task_type`, `memory_domain`, `stage_number`, `difficulty_band`, `language`, `stimulus_ids`, `stimulus_display`, `target_ids`, `target_display`, `option_ids`, `option_display`, `cue_id`, `cue_display`, `response_format`, `list_length`, `answer_length`, `previously_presented` and `narration_requests`. Encoding-end and retrieval-start events mark the phases. Response events include actual and expected response, response IDs, whole-round accuracy (all items correct, with no incorrect or extra items), partial item accuracy (correct target items divided by number of target items), correct/error/omitted item counts, encoding duration and active encoding duration, retention interval (hide to retrieval onset), recall interval (hide to answer), total and active response latency, and background time. The omission measure counts missing selections for serial tasks, not separately identified forgotten items. For set recognition it is the number of target items not selected. Skips have null accuracy and partial accuracy. A round-complete event and a stage-unlock event capture progression. Admin CSV and JSON include all the fields; previous story events are retained and identified separately.
+Events have `version=4.2.0`, `feedback_policy=post_response_correct_answer` on memory-task events, `task_protocol=memory_round_v1`, `round_id`, `memory_task_type`, `memory_domain`, `stage_number`, `difficulty_band`, `language`, `stimulus_ids`, `stimulus_display`, `target_ids`, `target_display`, `option_ids`, `option_display`, `cue_id`, `cue_display`, `response_format`, `list_length`, `answer_length`, `previously_presented` and `narration_requests`. Encoding-end and retrieval-start events mark the phases. Response events include actual and expected response, response IDs, whole-round accuracy (all items correct, with no incorrect or extra items), partial item accuracy (correct target items divided by number of target items), correct/error/omitted item counts, encoding duration and active encoding duration, retention interval (hide to retrieval onset), recall interval (hide to answer), total and active response latency, and background time. The omission measure counts missing selections for serial tasks, not separately identified forgotten items. For set recognition it is the number of target items not selected. Skips have null accuracy and partial accuracy. A round-complete event and a stage-unlock event capture progression. Admin CSV and JSON include all the fields; previous story events are retained and identified separately.
 
 Feedback changes the learning conditions relative to v4.0; compare versions separately where appropriate. The existing v4.0 round IDs and progress keys are retained. Admin summary statistics report whole-round accuracy for answered rounds and skips separately. Do not pool partial and whole-round scores or combine task types and levels without justification. Recognition responses can be guessed. Self-paced encoding, response format, literacy, hearing, fatigue, exposure, assistance, motor ability and language familiarity may affect results. The code does not measure clinical memory impairment, diagnose Alzheimer's disease, or demonstrate treatment effectiveness. These are experimental engagement tasks, not standardized neuropsychological tests. Before patient research, obtain ethics approval, clinical review, appropriate capacity-sensitive consent and ongoing assent/willingness; provide assistance and allow stopping. Validate the translations and procedures with participants. Keep only data required for the approved study.
 

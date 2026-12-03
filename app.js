@@ -1,6 +1,6 @@
 'use strict';
 const $=x=>document.querySelector(x), app=$('#app'), home=$('#home');
-const VERSION='4.1.0', cfg=window.MONER_CONFIG||{}, onlineMode=!!(cfg.supabaseUrl&&cfg.supabaseKey);
+const VERSION='4.2.0', cfg=window.MONER_CONFIG||{}, onlineMode=!!(cfg.supabaseUrl&&cfg.supabaseKey);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LANGUAGE=window.MONER_LANGUAGE||(ADMIN_ENTRY?'en':'bn');
 const bn=x=>String(x).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
@@ -19,7 +19,7 @@ const put=(k,v)=>{if(onlineMode)return write(prefix()+scoped(k),v);demoState.set
 function clearPracticeProgress(){if(onlineMode)return;for(let k of [...demoState.keys()])if(isPracticeProgress(k))demoState.delete(k);try{for(let i=localStorage.length-1;i>=0;i--){let k=localStorage.key(i);if(k?.startsWith(practicePrefix))localStorage.removeItem(k)}}catch{}playerHome()}
 
 const localRows=()=>get('events',[]);
-function render(html,name){screen=name;app.innerHTML=html;home.hidden=ADMIN_ENTRY&&name!=='admin';$('#language-change').hidden=ADMIN_ENTRY||['game','done'].includes(name);const back=$('#nav-back');if(back)back.hidden=ADMIN_ENTRY;window.scrollTo(0,0)}
+function render(html,name){screen=name;app.dataset.screen=name;app.innerHTML=html;home.hidden=ADMIN_ENTRY&&name!=='admin';$('#language-change').hidden=ADMIN_ENTRY||['game','done'].includes(name);const back=$('#nav-back');if(back)back.hidden=ADMIN_ENTRY;window.scrollTo(0,0)}
 function btn(label,fn,cls=''){let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b}
 function mount(id,label,fn,cls=''){let el=document.getElementById(id);if(el)el.append(btn(label,fn,cls))}
 function stopVoice(){if('speechSynthesis'in window)speechSynthesis.cancel()}
@@ -30,7 +30,7 @@ async function sync(){if(!onlineMode||!client||!user||role!=='player'||syncing||
 function updateSync(){if(!onlineMode){let e=$('#syncstate');if(e)e.textContent=tr().demo;return}let el=$('#syncstate');if(el)el.textContent=onlineMode?`অনলাইনে পাঠানো বাকি আছে: ${bn(localRows().length)}`:'তথ্য এই ব্রাউজারে সংরক্ষিত হচ্ছে।'}
 window.addEventListener('online',()=>sync());
 function refreshGameTitles(){jRenderCards()}
-function difficultyPicker(){const el=$('#difficulty-picker');if(!el)return;el.innerHTML=`<h2>${TIER_LABELS[0]}</h2><div class="tier-grid" role="group" aria-label="${TIER_LABELS[0]}"></div>`;const grid=el.querySelector('.tier-grid');['easy','middle','hard'].forEach((tier,i)=>{const b=document.createElement('button');b.type='button';b.className='tier-card '+(selectedTier===tier?'chosen':'');b.innerHTML=`<strong>${TIER_LABELS[i+1]}</strong><small>${TIER_LABELS[i+4]}</small>`;b.setAttribute('aria-pressed',String(selectedTier===tier));b.onclick=()=>{selectedTier=tier;difficultyPicker();refreshGameTitles();el.querySelectorAll('button')[i]?.focus();};grid.append(b)});}
+function difficultyPicker(){const el=$('#difficulty-picker');if(!el)return;el.innerHTML=`<h2>${TIER_LABELS[0]}</h2><div class="tier-grid" role="group" aria-label="${TIER_LABELS[0]}"></div>`;const grid=el.querySelector('.tier-grid');['easy','middle','hard'].forEach((tier,i)=>{const b=document.createElement('button');b.type='button';b.className='tier-card tier-'+tier+' '+(selectedTier===tier?'chosen':'');b.innerHTML=`<strong>${TIER_LABELS[i+1]}</strong><small>${TIER_LABELS[i+4]}</small>`;b.setAttribute('aria-pressed',String(selectedTier===tier));b.onclick=()=>{selectedTier=tier;difficultyPicker();refreshGameTitles();el.querySelectorAll('button')[i]?.focus();};grid.append(b)});}
 function playerHome(){jHome()}
 function newSession(queue){session={id:uid(),queue:[...queue],total:queue.length,done:0,tier:selectedTier};log('session_start',{planned_games:queue})}
 function startDaily(){mStartType(null)}
