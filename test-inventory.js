@@ -10,7 +10,7 @@ for(const tier of ['easy','middle','hard']){
   for(const x of items)for(let ch=0;ch<3;ch++){
    const history=Array.from({length:ch},(_,chapter)=>({chapter,choice:chapter%2})),game=mwBuild(x.arc,ch,lang,x.seed,history);chapters++;
    assert(!/\{\w+\}/.test(JSON.stringify(game)));assert(game.steps[0].text.length>0);
-   for(const q of game.steps.filter(q=>q.type==='question')){actions++;assert.equal(q.options.length,new Set(q.options).size);if(q.scored){assert(q.resolve&&q.hint);assert(q.interaction==='sequence'?q.correct.split(' → ').every(o=>q.options.includes(o)):q.options.includes(q.correct));}}
+   for(const q of game.steps.filter(q=>q.type==='question')){actions++;assert.equal(q.options.length,new Set(q.options).size);if(q.scored){assert(q.resolve&&q.assessment&&!q.hint);assert(q.interaction==='sequence'?q.correct.split(' → ').every(o=>q.options.includes(o)):q.options.includes(q.correct));}}
   }
   for(const arc of new Set(items.map(x=>x.arc))){const openings=items.filter(x=>x.arc===arc).map(x=>mwBuild(arc,0,lang,x.seed,[]).steps[0].text);assert.equal(new Set(openings).size,18,`Opening variations: ${arc}/${lang}`)}
  }
