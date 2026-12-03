@@ -1,4 +1,4 @@
-# MindWeave v2.4 — Remember. Explore. Connect.
+# MindWeave v2.5 — Remember. Explore. Connect.
 Bengali, English and Hindi cognitive games with three selectable difficulty levels and a research dashboard. For adults 18+. Not a clinical assessment or treatment.
 
 ## 1. Deploy/update GitHub Pages
@@ -49,3 +49,6 @@ Run `node test-games.js` to check generated questions in all languages. Run `nod
 
 ## v2.4 navigation
 The sticky header has Home (returns to game selection after confirmation if a session is in progress) and Admin sign-in (opens a separate tab). Choose Easy, Middle or Hard on the game selection page before starting any game or daily adventure. No new SQL migration is required for an existing v2.3 research database; new fields are inside the JSON event payload. Keep your existing configured config.js.
+
+## v2.5: separate story worlds for each level
+Choose a level on the player home screen; the 15 game titles change immediately. Easy keeps the existing introductory games. Middle and Hard each have 15 independently authored scenario templates in each language. The engine varies character names, objects, prices, exhibit locations and answer order where applicable. Some scenarios use fixed rules or narratives; they are not an unlimited supply of entirely new stories. The tiers differ in actual scenarios, rules and task demands, not merely in title or number of items. Game IDs remain stable for research filtering. A new `game_title` field and `version` (2.5.0) accompany events; exposure tracking is now separate for each level and language, starting fresh for the revised content. The old data is not deleted. Compare versions separately, because these are different tasks, not validated equivalent tests. No SQL migration is needed. Retain the existing configured `config.js` when uploading.
