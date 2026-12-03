@@ -1,4 +1,4 @@
-# MindWeave v2.5 — Remember. Explore. Connect.
+# MindWeave v2.6 — Remember. Explore. Connect.
 Bengali, English and Hindi cognitive games with three selectable difficulty levels and a research dashboard. For adults 18+. Not a clinical assessment or treatment.
 
 ## 1. Deploy/update GitHub Pages
@@ -52,3 +52,9 @@ The sticky header has Home (returns to game selection after confirmation if a se
 
 ## v2.5: separate story worlds for each level
 Choose a level on the player home screen; the 15 game titles change immediately. Easy keeps the existing introductory games. Middle and Hard each have 15 independently authored scenario templates in each language. The engine varies character names, objects, prices, exhibit locations and answer order where applicable. Some scenarios use fixed rules or narratives; they are not an unlimited supply of entirely new stories. The tiers differ in actual scenarios, rules and task demands, not merely in title or number of items. Game IDs remain stable for research filtering. A new `game_title` field and `version` (2.5.0) accompany events; exposure tracking is now separate for each level and language, starting fresh for the revised content. The old data is not deleted. Compare versions separately, because these are different tasks, not validated equivalent tests. No SQL migration is needed. Retain the existing configured `config.js` when uploading.
+
+## v2.6: Back navigation and language corrections
+A Back button appears after language selection, labelled ফিরে যান / Back / वापस जाएँ. During gameplay or between missions it asks whether to end the session and returns to game selection; unfinished sessions retain the existing discontinuation logging. It does not replay answered questions or expose earlier memory stimuli. From game selection it returns to the welcome screen, from profile editing it cancels the edit, and from welcome it returns to language selection. The initial language screen has no earlier screen. The admin portal remains separate and requires configured Supabase authentication and server-side authorization.
+Bengali location and genitive forms now use explicit lexical mappings rather than a uniform suffix. English and Hindi wording, agreement, and several shared instructions were revised. A truncated venue-change instruction now includes the availability of Room C. The game IDs, three tiers, distinct scenario banks, data schema, consent version and storage keys remain unchanged. New events have version 2.6.0; compare them separately from earlier versions where wording changed.
+Tests: JavaScript syntax, 22,500 generated missions, 69,900 questions, all eight Bengali location forms, distinct titles and the corrected venue instruction. Live browser navigation testing was attempted but the environment blocked localhost access; Supabase integration has not been tested against a live project. Automated checks are not proof of flawless grammar or clinical equivalence.
+Keep the existing configured config.js and upload the other files. No SQL migration is needed for this update.

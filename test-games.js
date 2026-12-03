@@ -12,3 +12,16 @@ for(const [lang,{GAMES,generate,gameTitle}] of engines){
  }
  assert.equal(titles.size,45);console.log(`${lang}: PASS 45 distinct level-specific titles, distinct opening content for all 15 domains`);
 }
+const bnEngine=engines[0][1], expectedLoc=['বারান্দায়','রান্নাঘরে','বসার ঘরে','বাগানে','পড়ার ঘরে','ছাদে','দরজার পাশে','আলমারির পাশে'];
+const covered=new Set();
+for(let seed=1;seed<=500;seed++){
+ const text=bnEngine.generate('key',1,seed).steps[0].text;
+ assert(!/-তে|পাশেতে|পাশে-তে/.test(text));
+ for(const loc of expectedLoc)if(text.includes('রাখা হলো '+loc+'।'))covered.add(loc);
+}
+assert.equal(covered.size,expectedLoc.length);
+for(const [lang,{generate}] of engines){
+ const text=generate('switch',4,1).steps.filter(s=>s.type==='scene').at(-1).text;
+ assert(text.includes({bn:'C খালি',en:'C is free',hi:'C खाली'}[lang]));
+}
+console.log('PASS: all eight Bengali locative forms and complete venue-change instruction in all languages');
