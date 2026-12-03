@@ -1,61 +1,44 @@
-# MindWeave v2.1
-Remember. Explore. Connect.
-A Bengali, English and Hindi narrative-based cognitive engagement prototype for older adults, with longitudinal game-event logging. This is not a medical device, cognitive screening test, or validated treatment.
+# MindWeave v2.2 — Remember. Explore. Connect.
+Bengali, English and Hindi cognitive games with adaptive difficulty and a research dashboard. For adults 18+. Not a clinical assessment or treatment.
 
-## A. Publish on GitHub Pages (local-only mode)
-1. Create a new repository, e.g. `mindweave`. A public repository works with GitHub Free. Never upload real participant records.
-2. Extract the ZIP and upload all extracted files to the repository root (not the ZIP or parent folder). Keep `index.html` at the root.
-3. In repository Settings > Pages > Build and deployment, select **Deploy from a branch**, `main`, `/(root)`, then Save.
-4. Open the URL shown in Pages, typically `https://YOUR-USERNAME.github.io/mindweave/`.
-5. First choose বাংলা, English or हिंदी. Then select the player button, or Admin / Researcher for the dashboard. Use Change language to return to the opening screen between sessions. Local mode has one participant code P001 and stores events in this browser only. Local admin is NOT authenticated; anyone with access to that browser can view its data. Use synthetic data for testing. Do not use it on a shared device with confidential records. Clearing browser data loses local records; export frequently.
+## 1. Deploy/update GitHub Pages
+Extract the ZIP and upload the files directly to the root of your existing repository (or a new public repository named `mindweave`). In Settings > Pages, deploy from `main`, `/(root)`. Keep `index.html` at the root. Do not upload research data, credentials, or private keys. Open `https://YOUR-USERNAME.github.io/mindweave/` for players. The separate researcher address is `https://YOUR-USERNAME.github.io/mindweave/admin.html`. It is deliberately not linked from player screens. A hidden URL is not security: the admin page requires a password and a server-assigned admin role.
 
-## B. Secure cross-device mode (recommended before real collection)
-GitHub Pages hosts only the frontend. Supabase provides the database and logins. You can use a new Supabase project; check current pricing and limits. The cloud setup is not automatically performed by uploading this code.
-1. Create a project at https://supabase.com/dashboard. In SQL Editor, run `supabase.sql` once. It defines tables, privileges and row-level security (RLS).
-2. In Authentication > Users, create two confirmed email/password accounts (one for the administrator and one for the player). Disable public signups if this is a private study. Copy each account UUID.
-3. Run the following in SQL Editor, replacing the placeholders with the actual UUIDs:
+With blank configuration the site runs in practice mode. The player can choose language, one of 12 animated emoji companions, optional nickname and age, then play. No research events are collected; the profile and adaptive progress are temporary. The admin page is disabled. There is no local admin password or bypass.
+
+## 2. Enable actual research collection and password-protected admin access
+1. Create a dedicated project at https://supabase.com/dashboard or use the existing MindWeave project. Back up existing records before migration. Run `supabase.sql` in SQL Editor; it works for fresh v2.2 installations and the original v2.1 schema. Existing links and uploaded events remain intact. Old players must consent again.
+2. In Authentication > Users, create your confirmed email/password account with a strong unique password. Copy its user UUID. If you already have an admin profile, keep it and skip the following INSERT. Otherwise execute in SQL Editor:
    ```sql
-   insert into public.profiles(id, role, participant_code) values
-   ('ADMIN-UUID','admin','ADMIN001'),
-   ('PLAYER-UUID','player','P001');
-   insert into public.player_access(admin_id,player_id) values
-   ('ADMIN-UUID','PLAYER-UUID');
+   insert into public.profiles(id,role,participant_code)
+   values ('YOUR-ADMIN-UUID','admin','ADMIN001');
    ```
-4. Obtain the project URL and **publishable** (or legacy anon) key from the dashboard. In `config.js`, set:
+   The SQL migration comments include a statement for linking existing participants to a newly appointed administrator, if authorised. The public app cannot assign roles. New anonymous players are automatically linked to all currently provisioned administrators. Only appoint researchers who should see these data.
+3. Under Authentication settings, enable anonymous sign-ins. Players do not need an email or password. Anonymous sessions are saved in their browser to support repeat visits. Enable suitable rate limits and test on a controlled set of devices. Before broad public deployment, integrate a CAPTCHA (e.g. Turnstile, including passing the challenge token to signInAnonymously) and configure it in Supabase; this build does not implement CAPTCHA. Do not disable signup in a way that blocks anonymous sign-ins. Use a dedicated project, not one with unrelated sensitive data.
+4. Edit `config.js` with your project's URL and public publishable key (or legacy anon key) and a research contact address:
    ```js
    window.MONER_CONFIG = {
      supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
-     supabaseKey: 'YOUR-PUBLISHABLE-KEY'
+     supabaseKey: 'YOUR-PUBLISHABLE-KEY',
+     researchContact: 'YOUR-INSTITUTIONAL-EMAIL'
    };
    ```
-   Never put a secret or service_role key or user password in GitHub. Publishable keys are intended for browser use with RLS.
-5. Commit `config.js`. Open the Pages URL in each device and sign in with its respective credentials. The player sees only games. The admin sees only events belonging to explicitly linked players.
-6. Test using non-sensitive data first: verify player login, play a full mission, ensure the pending counter returns to zero, sign in as admin on a different device, refresh and confirm the data appears. Test that an unrelated authenticated account without a link cannot read the data or make itself admin. Test that the player cannot write to another player's ID. No client-side role switching is allowed in online mode.
-7. Data is queued in the player browser and transmitted when connected; keep the browser open until pending events have synced. Offline mode after an online login supports interrupted connections while the app remains open; initial cloud login and a fresh cloud-mode page load require internet. Local-mode app assets are cached after first visit. Local queued events and adaptive state are not encrypted and are device-specific. Cloud data is not automatically migrated from local mode. Use one player device for consistent difficulty progression. Sign out when finished on a shared device. If sync fails, retain the browser data and check project settings/network; don't clear storage.
+   Never use the secret/service_role key or your password here. If you had v2.1 config, copy its existing URL/key and ADD the contact field. Without the contact, enrollment is blocked. Commit the updated files, including onboarding.js and admin.html.
+5. Test using synthetic details. Open the player page, choose a language, choose an avatar, optionally fill nickname and age, confirm adult status and consent. Complete a game. Verify pending upload count reaches zero. In a separate browser open `admin.html`, enter your own email/password and check that events appear. Test with a wrong password, with a non-admin account, and by opening the admin URL directly without credentials. Test withdrawal and check that further inserts fail. Verify a player cannot select other players' rows or update roles through the API. The SQL applies RLS to profiles, links and events and uses a restricted enrollment function. Live cloud testing must be completed in your own project; no cloud credentials are bundled.
 
-## Game design
-15 procedural generators vary people, objects, locations, options and scenarios. Some games use a small curated bank rather than unlimited new stories. Difficulty has 10 numeric levels, but several levels share parameters and not all game types adapt equally. Every fifth completed exposure per scored game is a level-3 anchor mission. Reminiscence has no objectively correct responses and no anchor; it logs only selected categories, not private photographs or audio. No compulsory timers. Optional narration uses an installed voice matching the selected language (availability depends on device/browser). No voice recording or recognition in this version.
+## 3. Player identity and consent
+Only avatar selection and confirmation of adult age are required. Actual age is optional (18–120); nickname is optional (up to 60 characters). No gender, address, phone, or email is asked of players. The avatar is an animated emoji, not a full custom character. Motion respects reduced-motion preferences. Every online event includes participant code, disclosed nickname/age/avatar, selected language and consent version. A nickname is not guaranteed anonymous if it identifies a person; encourage pseudonyms. The research statement is displayed in the chosen language and requires affirmative consent. Players can edit their profiles or withdraw via settings. Withdrawal stops future collection in the backend and discards remaining unsynced events; previously uploaded records remain until the authorised operator handles a deletion request. Withdrawal is only confirmed after the server accepts it. A participant may later explicitly re-consent.
 
-## Data dictionary
-CSV is UTF-8 with BOM, suitable for Excel, R, Python and SPSS. JSON preserves data types and option arrays. Both exports include filtered event rows, not only scored responses. Select no filters for the full export. There is no native XLSX export in this version.
-- Identifiers: event_id, participant_id, session_id, mission_id, game_id, question_id, seed, version, language (bn/en/hi).
-- Design: domain, difficulty, mode (adaptive/anchor), step_index, previous_game_exposures, planned games.
-- Response: stimulus, options, expected_response, actual_response, scored, accuracy (null for skipped and subjective responses), completion_status, attempts, input_mode, assisted, hint_count.
-- Time: timestamp (ISO UTC), presented_at, response_time_ms, active_response_time_ms (subtracts time hidden in other tabs), background_time_ms, recall_interval_ms (from last encoding scene completion to response, includes intervening feedback/pauses), interference_count (intervening completed steps), duration_ms.
-- Event types: consent, consent_withdrawn, session_start/end, mission_start/end, scene_view, response, hint, audio_request. Closing a tab unexpectedly may leave an open mission/session without an end event. Missing end events should not be treated as completed.
-- Dashboard raw accuracy excludes skipped and unscored questions. Skipped questions are recorded separately. Assistance and hints are self-reported or interaction-derived; use independent unhinted trials separately. Response latency includes reading and decision time and is not a pure reaction time measure.
+Anonymous access is browser-specific. Clearing browser storage, changing device, or using private browsing can create a new participant ID; there is no account recovery or cross-device player login for anonymous users. Keep the same browser/device for longitudinal tracking. Existing v2.1 player accounts can continue if their existing browser session is still available. Old unsynced v2.1 events are retained separately under the previous user's `events:legacy-v2.1` local-storage key; they are not uploaded under new consent. Existing local-only v2.1 data is not migrated or exposed through the new admin page. Export it from a controlled prior installation if authorised before upgrading.
 
-## Research limitations and ethics
-The 10 levels and every-fifth anchor design are engineering heuristics, not validated psychometrics; anchor variants are structurally comparable, not empirically equated. Game results cannot diagnose dementia or prove improvement. There are practice effects and device, reading, motor, fatigue and contextual confounds. Use formal ethics review before human-participant research; obtain informed consent appropriate to participant capacity, define access, retention, withdrawal and deletion procedures. The built-in consent prompt is not a substitute for a proper consent process. The admin can export data, but deletion of historical events requires an authorised database operator or clearing local records. Set up an appropriate data backup and retention policy. Do not upload names, medical records, family images, or data exports to a public repository. Consult a clinician about recurrent or worsening forgetfulness.
+## 4. Games and research data
+15 game generators, three languages, ten numeric levels (not every level changes every game), least-recently played daily missions, every fifth scored game as a level-3 anchor. Narration depends on installed device voices. Some finite scenario banks repeat. No voice recording, speech recognition, photograph upload, or native XLSX export. The dashboard in English supports participant, language, game, date, and task-mode filters; CSV and JSON exports contain full filtered event rows, including nickname, disclosed age, avatar, and consent version. Remove identifying nicknames before sharing exports.
 
-## Testing
-Run `node test-games.js` to verify deterministic seeds, available answers, and unique choices. Browser UI and hosted Supabase policies must be independently tested on your deployment before research use.
+Events include participant/session/mission/question IDs, language, seed, difficulty, stimuli/options/answers, accuracy, hint and assistance counts, response times, recall intervals, interference, and completion status. Raw accuracy excludes skipped and unscored responses. Timing includes reading and decision time. Missing end events do not mean completion. Compare anchor tasks and difficulty separately. Translations and measures have not been psychometrically validated. Practice, motor, reading, device and fatigue effects may influence results.
 
-## Multilingual update and existing deployments
-- The first screen always asks for Bengali, English or Hindi. All 15 game generators, questions, distractors, hints, feedback, player navigation and consent are localised; admin analytics remain in English for consistency. Device TTS voices are required for optional read-aloud.
-- To upgrade an existing GitHub Pages site, upload all v2 files to the same root, replacing existing files. Preserve your configured `config.js` if you already connected Supabase. No new SQL migration is required: events store language in their JSON payload. The old local browser storage namespace is retained, so existing logs and Bengali adaptation remain accessible on the same origin. Do not clear browser storage to update the app. Reload online; a previous cached version may need an additional refresh.
-- New events include `language` (`bn`, `en`, `hi`), and question IDs include language. Admin filters can select language or unrecorded legacy events. Old events are not relabelled or overwritten. Difficulty and exposure history are maintained separately per language; total completed stories and consent remain participant-level. Same game IDs, seeds, question structure and correct answer positions support exploratory comparison; translations have not been empirically equated or clinically validated.
-- Developer tests: `node test-games.js` verifies reproducibility, option uniqueness, correct-answer availability, structure and correct-answer position against Bengali for 50 seeds × 10 levels × 15 games × 3 languages.
+Online events queue in unencrypted browser storage until uploaded; keep the page open until pending count reaches zero. Assets cache for offline practice; online enrollment and a fresh online load need internet. Do not rely on local browser storage for confidential data on shared devices. The separate admin login does not persist after refresh. Export and store research data securely; do not commit exports to GitHub.
 
-## MindWeave rebrand (v2.1)
-The brand is MindWeave in all three languages. Game rules and data schema are unchanged; new events report version 2.1.0. Existing configuration (`MONER_CONFIG`) and browser storage keys (`mj1:`) are deliberately retained. If you already deployed the site, update files in the same repository and path and keep your configured config.js. Export existing data first. There is no need to rename the repository; the visible website brand is independent of its URL. A new origin or browser may not have your existing local data, and moving the site does not migrate it. Never put exports or participant data in a public repository.
+## 5. Ethics and checks
+Obtain institutional ethics approval where required and prepare a study-specific information sheet covering researcher identity, contact, retention period, access, withdrawal/deletion, intended uses and consent capacity. The built-in notice is a starting point, not a substitute for a formal consent process. Seek clinical evaluation for recurrent or worsening forgetfulness; the games do not diagnose or treat memory impairment.
+
+Run `node test-games.js` to check generated questions in all languages. Run `node --check FILE.js` for JavaScript syntax. Live Supabase policies and deployment must be verified in your project before actual participant enrollment.
