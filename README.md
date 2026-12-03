@@ -1,14 +1,18 @@
-# MindWeave v2.2 — Remember. Explore. Connect.
+# MindWeave v2.3 — Remember. Explore. Connect.
 Bengali, English and Hindi cognitive games with adaptive difficulty and a research dashboard. For adults 18+. Not a clinical assessment or treatment.
 
 ## 1. Deploy/update GitHub Pages
+
+**Updating an existing installation? Keep your existing configured `config.js`.** Replace the other project files. If the old interface remains, reload with Ctrl+Shift+R (Windows) or open the site in a fresh browser. The service worker updates automatically; repeat visits use cached versioned game scripts. Do not clear browser storage on a participant device because it may lose its anonymous account.
+
+Startup now displays the welcome/sign-in without waiting for the authentication SDK. The connection begins only on Start or Sign in, with bounded individual network requests and retry messages. Actual loading time depends on the network.
 Extract the ZIP and upload the files directly to the root of your existing repository (or a new public repository named `mindweave`). In Settings > Pages, deploy from `main`, `/(root)`. Keep `index.html` at the root. Do not upload research data, credentials, or private keys. Open `https://YOUR-USERNAME.github.io/mindweave/` for players. The separate researcher address is `https://YOUR-USERNAME.github.io/mindweave/admin.html`. It is deliberately not linked from player screens. A hidden URL is not security: the admin page requires a password and a server-assigned admin role.
 
 With blank configuration the site runs in practice mode. The player can choose language, one of 12 animated emoji companions, optional nickname and age, then play. No research events are collected; the profile and adaptive progress are temporary. The admin page is disabled. There is no local admin password or bypass.
 
 ## 2. Enable actual research collection and password-protected admin access
 1. Create a dedicated project at https://supabase.com/dashboard or use the existing MindWeave project. Back up existing records before migration. Run `supabase.sql` in SQL Editor; it works for fresh v2.2 installations and the original v2.1 schema. Existing links and uploaded events remain intact. Old players must consent again.
-2. In Authentication > Users, create your confirmed email/password account with a strong unique password. Copy its user UUID. If you already have an admin profile, keep it and skip the following INSERT. Otherwise execute in SQL Editor:
+2. In Authentication > Users, create your confirmed email/password account with a strong unique password. The easiest setup is to edit the email placeholder in `admin-setup.sql` and run it after `supabase.sql` to assign the admin role and link existing participants. Alternatively, copy its user UUID. If you already have an admin profile, keep it and skip the following INSERT. Otherwise execute in SQL Editor:
    ```sql
    insert into public.profiles(id,role,participant_code)
    values ('YOUR-ADMIN-UUID','admin','ADMIN001');
@@ -36,7 +40,7 @@ Anonymous access is browser-specific. Clearing browser storage, changing device,
 
 Events include participant/session/mission/question IDs, language, seed, difficulty, stimuli/options/answers, accuracy, hint and assistance counts, response times, recall intervals, interference, and completion status. Raw accuracy excludes skipped and unscored responses. Timing includes reading and decision time. Missing end events do not mean completion. Compare anchor tasks and difficulty separately. Translations and measures have not been psychometrically validated. Practice, motor, reading, device and fatigue effects may influence results.
 
-Online events queue in unencrypted browser storage until uploaded; keep the page open until pending count reaches zero. Assets cache for offline practice; online enrollment and a fresh online load need internet. Do not rely on local browser storage for confidential data on shared devices. The separate admin login does not persist after refresh. Export and store research data securely; do not commit exports to GitHub.
+Online events queue in unencrypted browser storage until uploaded; keep the page open until pending count reaches zero. Public game assets cache for repeat visits; online enrollment and fresh online load need internet. Configuration and admin HTML are not cached by the new worker. Do not rely on local browser storage for confidential data on shared devices. The separate admin login does not persist after refresh. Export and store research data securely; do not commit exports to GitHub.
 
 ## 5. Ethics and checks
 Obtain institutional ethics approval where required and prepare a study-specific information sheet covering researcher identity, contact, retention period, access, withdrawal/deletion, intended uses and consent capacity. The built-in notice is a starting point, not a substitute for a formal consent process. Seek clinical evaluation for recurrent or worsening forgetfulness; the games do not diagnose or treat memory impairment.

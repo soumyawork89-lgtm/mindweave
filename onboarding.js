@@ -11,21 +11,50 @@ let playerDetails=null;
 const tr=()=>COPY[LANGUAGE]||COPY.en;
 const contact=()=>String(cfg.researchContact||'').trim();
 const consentVersion='2.2';
-async function initialize(){
- if(!onlineMode){if(ADMIN_ENTRY){render('<section class="card"><h1>Administrator access unavailable</h1><p>Configure Supabase to enable authenticated research access. There is no local admin bypass.</p></section>','login');return}welcome();return}
- if(!ADMIN_ENTRY&&!contact()){render('<section class="card"><h1>Research setup incomplete</h1><p>The researcher must configure a contact address before enrolling players.</p></section>','login');return}
- render(`<section class="card">${esc(ADMIN_ENTRY?'Connecting…':tr().loading)}</section>`,'login');
- try{
-  await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=res;s.onerror=rej;document.head.append(s)});
-  client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:ADMIN_ENTRY?{persistSession:false,detectSessionInUrl:false,storageKey:'mindweave-admin-auth'}:{detectSessionInUrl:false}});
-  if(ADMIN_ENTRY){login();return}
-  const {data,error}=await client.auth.getSession();if(error)throw error;
-  if(data.session){user=data.session.user;const result=await client.from('profiles').select('role,participant_code,display_name,disclosed_age,avatar,consent_version,consent_at,withdrawn_at').eq('id',user.id).maybeSingle();if(result.error)throw result.error;if(result.data?.role==='admin'){await client.auth.signOut({scope:'local'});user=null}else if(result.data){profile=result.data;role='player';playerDetails={name:profile.display_name||'',age:profile.disclosed_age,avatar:profile.avatar};if(profile.consent_version===consentVersion&&profile.consent_at&&!profile.withdrawn_at&&AVATARS.includes(profile.avatar)){playerHome();sync();return}}}
-  welcome();
- }catch(e){render(`<section class="card"><p>${esc(e.message||'Connection unavailable')}</p><button id="retry">${esc(tr().retry)}</button></section>`,'login');$('#retry').onclick=()=>location.reload()}
+// Load the external SDK only when the player starts or the researcher submits credentials.
+let connectionPromise=null;
+function timedFetch(input,init={}){
+ const controller=new AbortController(), source=init.signal||(input instanceof Request?input.signal:null);
+ const cancel=()=>controller.abort(source?.reason);if(source?.aborted)cancel();else source?.addEventListener('abort',cancel,{once:true});
+ const timer=setTimeout(()=>controller.abort(),12000);
+ return fetch(input,{...init,signal:controller.signal}).finally(()=>{clearTimeout(timer);source?.removeEventListener('abort',cancel)});
 }
-function welcome(){role='';const t=tr();render(`<section class="card hero"><div class="icon avatar-motion">🌻</div><h1>${esc(t.welcome)}</h1><div id="choices" class="stack"></div>${onlineMode?'':`<p class="notice">${esc(t.demo)}</p>`}</section>`,'welcome');mount('choices',t.start,enterPlayer)}
-function login(){if(!ADMIN_ENTRY||!onlineMode)return;render(`<section class="card"><h1>Researcher sign-in</h1><p>Restricted to authorised administrators.</p><form id="loginform" class="stack"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in</button><p id="err" role="alert"></p></form></section>`,'login');$('#loginform').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector('button'),f=new FormData(form);b.disabled=true;try{const {data,error}=await client.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;const r=await client.from('profiles').select('role,participant_code').eq('id',data.user.id).single();if(r.error||r.data?.role!=='admin'||data.user.is_anonymous){await client.auth.signOut({scope:'local'});throw new Error('Access denied. An authorised researcher account is required.')}user=data.user;profile=r.data;role='admin';await showAdmin()}catch(err){const el=$('#err');if(el)el.textContent=err.message;b.disabled=false}}}
+function connect(){
+ if(client)return Promise.resolve(client);if(connectionPromise)return connectionPromise;
+ connectionPromise=(async()=>{
+ if(!window.supabase)await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';script.async=true;
+  const timer=setTimeout(()=>{script.remove();reject(new Error('Authentication service timed out. Check your internet connection and retry.'))},10000);
+  script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('Authentication service could not load. Check your connection and retry.'))};document.head.append(script);
+ });
+ client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{global:{fetch:timedFetch},auth:ADMIN_ENTRY?{persistSession:false,detectSessionInUrl:false,storageKey:'mindweave-admin-auth'}:{detectSessionInUrl:false}});
+ return client;
+ })().finally(()=>{connectionPromise=null});return connectionPromise;
+}
+function initialize(){
+ if(ADMIN_ENTRY){login();return}welcome();
+}
+async function beginPlayer(){
+ if(!onlineMode){enterPlayer();return}
+ if(!contact()){render('<section class="card"><h1>Research setup incomplete</h1><p>The researcher must configure a contact address before enrolling players.</p><button id="back">Back</button></section>','login');$('#back').onclick=welcome;return}
+ render(`<section class="card"><h1>${esc(tr().loading)}</h1><p id="connectnote" role="status"></p><button id="back" class="secondary">${esc(tr().cancel)}</button></section>`,'login');
+ let active=true;$('#back').onclick=()=>{active=false;welcome()};
+ try{
+  await connect();if(!active)return;
+  const {data,error}=await client.auth.getSession();if(!active)return;if(error)throw error;
+  if(data.session){user=data.session.user;const result=await client.from('profiles').select('role,participant_code,display_name,disclosed_age,avatar,consent_version,consent_at,withdrawn_at').eq('id',user.id).maybeSingle();if(!active)return;if(result.error)throw result.error;
+   if(result.data?.role==='admin'){await client.auth.signOut({scope:'local'});user=null}
+   else if(result.data){profile=result.data;role='player';playerDetails={name:profile.display_name||'',age:profile.disclosed_age,avatar:profile.avatar};if(profile.consent_version===consentVersion&&profile.consent_at&&!profile.withdrawn_at&&AVATARS.includes(profile.avatar)){if(active){playerHome();sync()}return}}
+  }
+  if(active)enterPlayer();
+ }catch(e){if(!active)return;render(`<section class="card"><p role="alert">${esc(e.message||'Connection unavailable')}</p><button id="retry">${esc(tr().retry)}</button><button id="back" class="secondary">${esc(tr().cancel)}</button></section>`,'login');$('#retry').onclick=beginPlayer;$('#back').onclick=welcome}
+}
+function welcome(){role='';const t=tr();render(`<section class="card hero"><div class="icon avatar-motion">🌻</div><h1>${esc(t.welcome)}</h1><div id="choices" class="stack"></div>${onlineMode?'':`<p class="notice">${esc(t.demo)}</p>`}</section>`,'welcome');mount('choices',t.start,beginPlayer)}
+function login(){if(!ADMIN_ENTRY)return;
+ render(`<section class="card"><h1>Researcher sign-in</h1><p>Restricted to authorised administrators.</p>${!onlineMode?'<div class="notice"><strong>Setup required</strong><p>Configure your Supabase project URL and public key in config.js, then create your administrator email/password account using the setup guide. There is no default password.</p><a href="README.md">Open setup guide</a></div>':''}<form id="loginform" class="stack"><label>Email<input name="email" type="email" required autocomplete="username" ${!onlineMode?'disabled':''}></label><label>Password<input name="password" id="admin-password" type="password" required autocomplete="current-password" ${!onlineMode?'disabled':''}></label><label><input type="checkbox" id="show-password" ${!onlineMode?'disabled':''}> Show password</label><button ${!onlineMode?'disabled':''}>Sign in</button><p id="err" role="status" aria-live="polite"></p></form></section>`,'login');
+ $('#show-password').onchange=e=>{$('#admin-password').type=e.target.checked?'text':'password'};
+ $('#loginform').onsubmit=async e=>{e.preventDefault();if(!onlineMode)return;const form=e.currentTarget,b=form.querySelector('button'),f=new FormData(form);b.disabled=true;$('#err').textContent='Connecting securely…';try{await connect();$('#err').textContent='Verifying credentials…';const {data,error}=await client.auth.signInWithPassword({email:String(f.get('email')).trim(),password:f.get('password')});if(error)throw error;const r=await client.from('profiles').select('role,participant_code').eq('id',data.user.id).single();if(r.error||r.data?.role!=='admin'||data.user.is_anonymous){await client.auth.signOut({scope:'local'});throw new Error('Access denied. An authorised researcher account is required.')}user=data.user;profile=r.data;role='admin';form.reset();await showAdmin()}catch(err){const el=$('#err');if(el)el.textContent=err.message||'Sign-in failed. Please retry.';b.disabled=false}};
+}
 async function logout(){stopVoice();session=null;mission=null;if(ADMIN_ENTRY){adminRows=[];role='';user=null;profile=null;render('<section class="card">Signing out…</section>','login');try{await client?.auth.signOut({scope:'local'})}finally{location.reload()}return}await sync();location.href='./index.html'}
 function enterPlayer(){
  const t=tr();let chosen=AVATARS.includes(playerDetails?.avatar)?playerDetails.avatar:'';
