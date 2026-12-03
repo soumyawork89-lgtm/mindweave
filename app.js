@@ -1,6 +1,6 @@
 'use strict';
 const $=x=>document.querySelector(x), app=$('#app'), home=$('#home');
-const VERSION='4.0.0', cfg=window.MONER_CONFIG||{}, onlineMode=!!(cfg.supabaseUrl&&cfg.supabaseKey);
+const VERSION='4.1.0', cfg=window.MONER_CONFIG||{}, onlineMode=!!(cfg.supabaseUrl&&cfg.supabaseKey);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LANGUAGE=window.MONER_LANGUAGE||(ADMIN_ENTRY?'en':'bn');
 const bn=x=>String(x).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
